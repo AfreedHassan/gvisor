@@ -1142,7 +1142,10 @@ TEST(MoveMountTest, MoveMountClonedSymlinkOntoFile) {
                          MOVE_MOUNT_F_EMPTY_PATH),
               SyscallSucceeds());
   cleanup_tree.Release()();
-  auto cleanup_umount = Cleanup([&]() { umount(dst.path().c_str()); });
+  auto cleanup_umount = Cleanup([&]() {
+    EXPECT_THAT(umount2(dst.path().c_str(), UMOUNT_NOFOLLOW),
+                SyscallSucceeds());
+  });
 
   char buf[sizeof(value)] = {};
   EXPECT_THAT(getxattr(dst.path().c_str(), name, buf, sizeof(buf)),
