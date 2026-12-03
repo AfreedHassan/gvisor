@@ -98,6 +98,7 @@ const (
 	rpflagsNoSymlinks                     // same as RESOLVE_NO_SYMLINKS
 	rpflagsNoXDev                         // same as RESOLVE_NO_XDEV
 	rpflagsCrossedMountPoint              // start was reached by crossing a mount point
+	rpflagsLandlockChecked                // see ResolvingPath.CheckLandlock
 )
 
 func init() {

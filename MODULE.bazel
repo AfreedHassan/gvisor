@@ -14,7 +14,7 @@ bazel_dep(name = "rules_pkg", version = "1.0.1")
 bazel_dep(name = "tar.bzl", version = "0.10.9")
 bazel_dep(name = "rules_img", version = "0.3.23")
 bazel_dep(name = "rules_cc", version = "0.2.25")
-bazel_dep(name = "llvm", version = "0.8.26")
+bazel_dep(name = "llvm", version = "0.8.27")
 bazel_dep(name = "libbpf", version = "1.7.0.bcr.1")
 bazel_dep(name = "rules_shell", version = "0.8.0")
 bazel_dep(name = "rules_qemu", version = "0.3.0")
@@ -55,17 +55,6 @@ single_version_override(
     module_name = "google_benchmark",
     patch_strip = 1,
     patches = ["//tools:benchmark-umbrella-exports.patch"],
-)
-
-# Drop these backports when the llvm module includes the header default and
-# requests only AArch64 and X86 for downstream builds.
-single_version_override(
-    module_name = "llvm",
-    patch_strip = 1,
-    patches = [
-        "//tools:llvm-linux-header-default.patch",
-        "//tools:llvm-dev-backends.patch",
-    ],
 )
 
 ### LLVM
@@ -344,6 +333,26 @@ img_pull(
     tag = "1.4.3",
 )
 
+# Both platform manifests belong to the official mariadb:12.3.2 index:
+# sha256:a02fe89cb597d4375812b2eac90cf9d0775d4686daa7f7cc750ebbcad7525bbc
+img_pull(
+    name = "test_mariadb_amd64",
+    digest = "sha256:63b29a06fbde176102a20d90fee92b2bac3a112a4f47816cac18da9b70767393",
+    layer_handling = "eager",
+    registries = DOCKER_HUB_REGISTRIES,
+    repository = "library/mariadb",
+    tag = "12.3.2",
+)
+
+img_pull(
+    name = "test_mariadb_arm64",
+    digest = "sha256:f3761402303ebafc3bb4cb174afae399d71acd72b260f19139b5337dc39065f1",
+    layer_handling = "eager",
+    registries = DOCKER_HUB_REGISTRIES,
+    repository = "library/mariadb",
+    tag = "12.3.2",
+)
+
 # Both platform manifests belong to the official postgres:18.4 index:
 # sha256:a02db8cac496f15b094798a38254f14d6e00741f709360e5e00bb6668ea31636
 img_pull(
@@ -362,6 +371,27 @@ img_pull(
     registries = DOCKER_HUB_REGISTRIES,
     repository = "library/postgres",
     tag = "18.4",
+)
+
+# Select the platform manifest directly to preserve Docker's health check.
+# Both manifests belong to mysql/mysql-server:8.0.19's pinned index:
+# sha256:7cd104d6ff11f7e6a16087f88b1ce538bcb0126c048a60cd28632e7cf3dbe1b7
+img_pull(
+    name = "test_mysql_amd64",
+    digest = "sha256:dc8cea19bc103ff2faf1ef01ac2bd337f5dd0c68a4981a962db8800d13d3b7c7",
+    layer_handling = "eager",
+    registries = DOCKER_HUB_REGISTRIES,
+    repository = "mysql/mysql-server",
+    tag = "8.0.19",
+)
+
+img_pull(
+    name = "test_mysql_arm64",
+    digest = "sha256:5495664652ac1a8c78c8079bc838483732c12ef59a7f7dbed21adbade33fa1ea",
+    layer_handling = "eager",
+    registries = DOCKER_HUB_REGISTRIES,
+    repository = "mysql/mysql-server",
+    tag = "8.0.19",
 )
 
 img_pull(
@@ -440,6 +470,26 @@ img_pull(
     registries = DOCKER_HUB_REGISTRIES,
     repository = "library/nginx",
     tag = "1.25.1",
+)
+
+# Pin the existing architecture-specific Tomcat 8.0 images. The ARM64 image
+# remains at 8.0.52; the AMD64 image is 8.0.53.
+img_pull(
+    name = "test_tomcat_amd64",
+    digest = "sha256:47274bc304687e21217ca6a33e3244c43c6d5cfaceade76c4b478023f2aca3b2",
+    layer_handling = "eager",
+    registries = DOCKER_HUB_REGISTRIES,
+    repository = "library/tomcat",
+    tag = "8.0",
+)
+
+img_pull(
+    name = "test_tomcat_arm64",
+    digest = "sha256:4f6ab20a775c1582d1a25f1487a0d50f45eca32a8c0ec7eb135de2507026e0b1",
+    layer_handling = "eager",
+    registries = DOCKER_HUB_REGISTRIES,
+    repository = "arm64v8/tomcat",
+    tag = "8.0",
 )
 
 ### Toolchains
