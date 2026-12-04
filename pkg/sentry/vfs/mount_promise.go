@@ -152,7 +152,7 @@ func (vfs *VirtualFilesystem) updateResolvingPathForMountPromise(ctx context.Con
 	newMnt := vfs.getMountAt(ctx, rp.mount, rp.start)
 	rp.mount = newMnt
 	rp.start = newMnt.root
-	rp.flags = rp.flags&^rpflagsHaveStartRef | rpflagsHaveMountRef | rpflagsCrossedMountPoint
+	rp.flags = rp.flags&^rpflagsHaveStartRef | rpflagsHaveMountRef
 }
 
 func (vfs *VirtualFilesystem) maybeResolveMountPromise(vd VirtualDentry) {

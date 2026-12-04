@@ -97,7 +97,6 @@ const (
 	rpflagsNoMagicLinks                   // same as RESOLVE_NO_MAGICLINKS
 	rpflagsNoSymlinks                     // same as RESOLVE_NO_SYMLINKS
 	rpflagsNoXDev                         // same as RESOLVE_NO_XDEV
-	rpflagsCrossedMountPoint              // start was reached by crossing a mount point
 	rpflagsLandlockChecked                // see ResolvingPath.CheckLandlock
 )
 
@@ -489,14 +488,6 @@ func (rp *ResolvingPath) ShouldFollowSymlink() bool {
 	return rp.flags&rpflagsFollowFinalSymlink != 0 || !rp.Final()
 }
 
-// ShouldFollowStartSymlink returns true if rp.Done() and rp.Start() is a
-// symbolic link that should be followed. This is only true if rp.Start() is
-// the root of a mount that path resolution crossed into, not the target of a
-// magic link or a starting point given by the caller.
-func (rp *ResolvingPath) ShouldFollowStartSymlink() bool {
-	return rp.flags&rpflagsCrossedMountPoint != 0 && rp.flags&rpflagsFollowFinalSymlink != 0
-}
-
 // HandleSymlink is called when the current path component is a symbolic link
 // to the given target. If the calling Filesystem method should continue path
 // traversal, HandleSymlink updates the path component stream to reflect the
@@ -623,7 +614,7 @@ func (rp *ResolvingPath) handleError(ctx context.Context, err error) bool {
 		rp.decRefStartAndMount(ctx)
 		rp.mount = rp.nextMount
 		rp.start = rp.nextStart
-		rp.flags = (rp.flags | rpflagsHaveMountRef | rpflagsHaveStartRef) &^ rpflagsCrossedMountPoint
+		rp.flags |= rpflagsHaveMountRef | rpflagsHaveStartRef
 		rp.nextMount = nil
 		rp.nextStart = nil
 		// Don't consume the path component that caused us to traverse
@@ -641,7 +632,7 @@ func (rp *ResolvingPath) handleError(ctx context.Context, err error) bool {
 		rp.decRefStartAndMount(ctx)
 		rp.mount = rp.nextMount
 		rp.start = rp.nextMount.root
-		rp.flags = rp.flags&^rpflagsHaveStartRef | rpflagsHaveMountRef | rpflagsCrossedMountPoint
+		rp.flags = rp.flags&^rpflagsHaveStartRef | rpflagsHaveMountRef
 		rp.nextMount = nil
 		// Consume the path component that represented the mount point.
 		rp.Advance()
@@ -654,7 +645,7 @@ func (rp *ResolvingPath) handleError(ctx context.Context, err error) bool {
 		rp.decRefStartAndMount(ctx)
 		rp.mount = rp.root.mount
 		rp.start = rp.root.dentry
-		rp.flags &^= rpflagsHaveMountRef | rpflagsHaveStartRef | rpflagsCrossedMountPoint
+		rp.flags &^= rpflagsHaveMountRef | rpflagsHaveStartRef
 		// Consume the path component that represented the symlink.
 		rp.Advance()
 		if rp.absSymlinkTarget.HasComponents() {

@@ -24,7 +24,6 @@
 #include <sys/syscall.h>
 #include <sys/sysmacros.h>
 #include <sys/vfs.h>
-#include <sys/xattr.h>
 #include <unistd.h>
 
 #include <functional>
@@ -1113,46 +1112,6 @@ TEST(MoveMountTest, MoveMountClonedProcFdFileOntoFile) {
   auto cleanup_umount = Cleanup([&]() { umount(dst.path().c_str()); });
 
   EXPECT_EQ(ASSERT_NO_ERRNO_AND_VALUE(GetContents(dst.path())), "source");
-}
-
-// A mount whose root is a symlink is followed when the mount point is the final
-// path component, unless the final symlink is not followed.
-TEST(MoveMountTest, MoveMountClonedSymlinkOntoFile) {
-  SKIP_IF(!ASSERT_NO_ERRNO_AND_VALUE(HaveCapability(CAP_SYS_ADMIN)));
-
-  auto const target = ASSERT_NO_ERRNO_AND_VALUE(TempPath::CreateFile());
-  const char name[] = "user.test";
-  const char value[] = "target";
-  ASSERT_THAT(setxattr(target.path().c_str(), name, value, sizeof(value),
-                       /*flags=*/0),
-              SyscallSucceeds());
-  // /dev/shm is a tmpfs.
-  auto const link = ASSERT_NO_ERRNO_AND_VALUE(
-      TempPath::CreateSymlinkTo("/dev/shm", target.path()));
-  auto const dst = ASSERT_NO_ERRNO_AND_VALUE(
-      TempPath::CreateFileWith(GetAbsoluteTestTmpdir(), "dst", 0644));
-
-  int treefd =
-      open_tree(AT_FDCWD, link.path().c_str(),
-                OPEN_TREE_CLONE | OPEN_TREE_CLOEXEC | AT_SYMLINK_NOFOLLOW);
-  ASSERT_THAT(treefd, SyscallSucceeds());
-  auto cleanup_tree = Cleanup([&]() { close(treefd); });
-
-  ASSERT_THAT(move_mount(treefd, "", AT_FDCWD, dst.path().c_str(),
-                         MOVE_MOUNT_F_EMPTY_PATH),
-              SyscallSucceeds());
-  cleanup_tree.Release()();
-  auto cleanup_umount = Cleanup([&]() {
-    EXPECT_THAT(umount2(dst.path().c_str(), UMOUNT_NOFOLLOW),
-                SyscallSucceeds());
-  });
-
-  char buf[sizeof(value)] = {};
-  EXPECT_THAT(getxattr(dst.path().c_str(), name, buf, sizeof(buf)),
-              SyscallSucceedsWithValue(sizeof(value)));
-  EXPECT_STREQ(buf, value);
-  EXPECT_THAT(lgetxattr(dst.path().c_str(), name, buf, sizeof(buf)),
-              SyscallFailsWithErrno(ENODATA));
 }
 
 // A mount of the caller's mount namespace file cannot be copied into the
