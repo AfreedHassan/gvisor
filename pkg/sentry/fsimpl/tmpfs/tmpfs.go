@@ -478,7 +478,8 @@ func (fstype FilesystemType) GetFilesystem(ctx context.Context, vfsObj *vfs.Virt
 func (fs *filesystem) Release(ctx context.Context) {
 	fs.vfsfs.VirtualFilesystem().PutAnonBlockDevMinor(fs.devMinor)
 	fs.mu.Lock()
-	if fs.root.inode.isDir() {
+	// fs.root is nil if GetFilesystem failed before it created the root.
+	if fs.root != nil && fs.root.inode.isDir() {
 		fs.root.releaseChildrenLocked(ctx)
 	}
 	if fs.ovlWhiteout != nil {
